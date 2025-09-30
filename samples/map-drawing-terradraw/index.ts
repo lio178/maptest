@@ -44,35 +44,131 @@ const colorPalette = [
 
 const getRandomColor = () => colorPalette[Math.floor(Math.random() * colorPalette.length)] as `#${string}`;
 
-const apiUrl = 'https://tu-backend.com/api/features/v1'; // Cambia 'https://tu-backend.com' por la URL de tu backend externo
+const apiUrl = 'https://plugins.ninjamock.com/api/features/v1';// 'https://localhost:7014/api/features/v1'; // Cambia 'https://tu-backend.com' por la URL de tu backend externo
+
+// Función para obtener todas las features
+async function getAllFeatures(): Promise<any[]> {
+  try {
+    const response = await fetch(apiUrl);
+    console.log("Fetching all features from backend:", response);
+    if (!response.ok) throw new Error('Failed to fetch features');
+    const data = await response.json();
+    const features = data.map((f: any) => f.data);
+    // Guardar en localStorage como respaldo
+    console.log("Fetched features:", features);
+    localStorage.setItem('sharedFeatures', JSON.stringify(features));
+    return features;
+  } catch (error) {
+    console.error('Error fetching all features:', error);
+    // Fallback to localStorage
+    const stored = localStorage.getItem('sharedFeatures');
+    return stored ? JSON.parse(stored) || [] : [];
+  }
+}
+
+// Función para obtener una feature por ID
+async function getFeatureById(id: string): Promise<any | null> {
+  try {
+    const response = await fetch(`${apiUrl}/${id}`);
+    if (!response.ok) throw new Error('Failed to fetch feature');
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error fetching feature by ID:', error);
+    return null;
+  }
+}
+
+// Función para crear una feature
+async function createFeature(feature: any): Promise<any | null> {
+  try {
+    console.log('Creating feature:', feature);
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(feature),
+    });
+    if (!response.ok) throw new Error('Failed to create feature');
+    const data = await response.json();
+    // Actualizar localStorage con la nueva feature
+    const stored = localStorage.getItem('sharedFeatures');
+    const features = stored ? JSON.parse(stored).features || [] : [];
+    features.push(data);
+    localStorage.setItem('sharedFeatures', JSON.stringify({ features }));
+    return data;
+  } catch (error) {
+    console.error('Error creating feature:', error);
+    return null;
+  }
+}
+
+// Función para actualizar una feature por ID
+async function updateFeature(id: string, feature: any): Promise<any | null> {
+  try {
+    const response = await fetch(`${apiUrl}/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(feature),
+    });
+    if (!response.ok) throw new Error('Failed to update feature');
+    const data = await response.json();
+    // Actualizar localStorage
+    const stored = localStorage.getItem('sharedFeatures');
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      const index = parsed.features.findIndex((f: any) => f.id === id);
+      if (index !== -1) {
+        parsed.features[index] = data;
+        localStorage.setItem('sharedFeatures', JSON.stringify(parsed));
+      }
+    }
+    return data;
+  } catch (error) {
+    console.error('Error updating feature:', error);
+    return null;
+  }
+}
+
+// Función para eliminar una feature por ID
+async function deleteFeature(id: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${apiUrl}/${id}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) throw new Error('Failed to delete feature');
+    // Actualizar localStorage
+    const stored = localStorage.getItem('sharedFeatures');
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      parsed.features = parsed.features.filter((f: any) => f.id !== id);
+      localStorage.setItem('sharedFeatures', JSON.stringify(parsed));
+    }
+    return true;
+  } catch (error) {
+    console.error('Error deleting feature:', error);
+    return false;
+  }
+}
 
 // Load saved features from backend
 async function loadSharedFeatures() {
-  try {
-    const response = await fetch(apiUrl);
-    const data = await response.json();
-    return data.features || [];
-  } catch (error) {
-    console.error('Error loading shared features:', error);
-    // Fallback to localStorage
-    alert('Backend failed. Using local storage as fallback.');
-    const stored = localStorage.getItem('sharedFeatures');
-    return stored ? JSON.parse(stored).features || [] : [];
-  }
+  return await getAllFeatures();
 }
 
 async function saveSharedFeatures(features: any[]) {
   try {
-    await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'FeatureCollection', features }),
-    });
+    // Asumiendo que POST acepta el array completo para crear/actualizar bulk
+    // await fetch(apiUrl, {
+    //   method: 'POST',
+    //   headers: { 'Content-Type': 'application/json' },
+    //   body: JSON.stringify({ type: 'FeatureCollection', features }),
+    // });
+    // Guardar en localStorage como respaldo
+    localStorage.setItem('sharedFeatures', JSON.stringify({ features }));
   } catch (error) {
     console.error('Error saving shared features:', error);
     // Fallback to localStorage
-    alert('Backend failed. Saving to local storage as fallback.');
-    localStorage.setItem('sharedFeatures', JSON.stringify({ type: 'FeatureCollection', features }));
+    localStorage.setItem('sharedFeatures', JSON.stringify({ features }));
   }
 }
 
@@ -155,7 +251,7 @@ function setActiveButton(buttonId: string): void {
 }
 
 function initUI(): void {
-    setActiveButton('point-mode');
+    setActiveButton('polygon-mode');
 }
 
 let map: google.maps.Map;
@@ -167,6 +263,7 @@ let selectedFeatureId: string | null = null;
 let isRestoring = false;
 let resizingEnabled = false;
 let debounceTimeout: number | undefined;
+let updateDebounceTimeout: number | undefined;
 
 const loader = new Loader({
     apiKey: "AIzaSyA6myHzS10YXdcazAFalmXvDkrYCp5cLc8",
@@ -328,9 +425,9 @@ loader.load().then(async () => {
                 console.log("TerraDraw is ready!");
                 initUI();
                 setupModeButtons();
-                draw.setMode('point');
-                currentMode = 'point';
-                setActiveButton('point-mode');
+                draw.setMode('polygon');
+                currentMode = 'polygon';
+                setActiveButton('polygon-mode');
 
                 // Load saved features from backend or localStorage as fallback
                 try {
@@ -341,23 +438,25 @@ loader.load().then(async () => {
                             f.styles = f.properties;
                         });
                         draw.addFeatures(features);
-                    } else {
-                        console.log("No features from backend, checking localStorage");
-                        const savedFeatures = localStorage.getItem('terraDrawFeatures');
-                        if (savedFeatures) {
-                            console.log("Loading saved features from localStorage");
-                            try {
-                                const features = JSON.parse(savedFeatures);
-                                features.forEach((f: any) => {
-                                    f.styles = f.properties;
-                                });
-                                console.log("Parsed features:", features);
-                                draw.addFeatures(features);
-                            } catch (e) {
-                                console.error('Error loading saved features from localStorage:', e);
-                            }
-                        }
-                    }
+                        localStorage.setItem('terraDrawFeatures', JSON.stringify(features));
+                    } 
+                    // else {
+                    //     console.log("No features from backend, checking localStorage");
+                    //     const savedFeatures = localStorage.getItem('terraDrawFeatures');
+                    //     if (savedFeatures) {
+                    //         console.log("Loading saved features from localStorage");
+                    //         try {
+                    //             const features = JSON.parse(savedFeatures);
+                    //             features.forEach((f: any) => {
+                    //                 f.styles = f.properties;
+                    //             });
+                    //             console.log("Parsed features:", features);
+                    //             draw.addFeatures(features);
+                    //         } catch (e) {
+                    //             console.error('Error loading saved features from localStorage:', e);
+                    //         }
+                    //     }
+                    // }
                 } catch (error) {
                     console.error('Error loading features:', error);
                     // Fallback to localStorage if backend fails
@@ -413,9 +512,32 @@ loader.load().then(async () => {
 
                 history.push(processSnapshotForUndo(draw.getSnapshot())); // Push initial empty state
 
-                draw.on("change", (ids, type) => {
+                draw.on("change", async (ids, type) => {
+                    // console.log(`Change event - Type: ${type}, IDs: ${ids}`);
                     if (isRestoring) {
                         return;
+                    }
+
+                    // Para create y delete, ejecutar inmediatamente sin debounce
+                    if (type === 'create') {
+                        const snapshot = draw.getSnapshot();
+                        const processedSnapshot = processSnapshotForUndo(snapshot);
+                        const filteredSnapshot = processedSnapshot.filter(
+                            (f) => !f.properties.midPoint && !f.properties.selectionPoint
+                        );
+                        console.log('Creating features:', ids, filteredSnapshot);
+                        for (const id of ids) {
+                            const feature = filteredSnapshot.find(f => f.id === id);
+                            if (feature) {
+                                console.log('Creating feature:', feature);
+                                await createFeature(feature);
+                            }
+                        }
+                    } else if (type === 'delete') {
+                        for (const id of ids) {
+                            console.log('Deleting feature:', id);
+                            await deleteFeature(id.toString());
+                        }
                     }
 
                     if (debounceTimeout) {
@@ -432,9 +554,31 @@ loader.load().then(async () => {
                         redoHistory = [];
                         // Save to localStorage
                         localStorage.setItem('terraDrawFeatures', JSON.stringify(filteredSnapshot));
-                        // Save to backend
+
+                        // Save to backend (bulk como respaldo)
                         await saveSharedFeatures(filteredSnapshot);
                     }, 200);
+
+                    // Para updates, usar un debounce más largo para esperar a que termine la edición
+                    if (type === 'update') {
+                        if (updateDebounceTimeout) {
+                            clearTimeout(updateDebounceTimeout);
+                        }
+                        updateDebounceTimeout = window.setTimeout(async () => {
+                            const snapshot = draw.getSnapshot();
+                            const processedSnapshot = processSnapshotForUndo(snapshot);
+                            const filteredSnapshot = processedSnapshot.filter(
+                                (f) => !f.properties.midPoint && !f.properties.selectionPoint
+                            );
+                            for (const id of ids) {
+                                const feature = filteredSnapshot.find(f => f.id === id);
+                                if (feature) {
+                                    console.log('Updating feature after edit:', feature);
+                                    await updateFeature(id.toString(), feature);
+                                }
+                            }
+                        }, 1000); // Esperar 1 segundos después del último cambio para confirmar que terminó la edición
+                    }
                 });
 
                 // [END maps_drawing_terradraw_modes]
