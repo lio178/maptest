@@ -48,6 +48,52 @@ body {
     user-select: none;
 }
 
+#coord-ui {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: white;
+    padding: 10px;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+}
+
+#coord-ui input {
+    width: 80px;
+    margin: 0 5px;
+}
+
+#coord-ui button {
+    margin-left: 10px;
+    cursor: pointer;
+}
+
+#color-ui {
+    position: absolute;
+    bottom: 70px;
+    left: 10px;
+    background: white;
+    padding: 10px;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+}
+
+#color-ui input {
+    width: 40px;
+    margin: 0 5px;
+}
+
+#color-ui button {
+    margin-left: 10px;
+    cursor: pointer;
+}
+
 /* Active state for shape modes */
 .mode-button.active {
     background-color: #e0e0e0; /* light grey */

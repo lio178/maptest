@@ -1,7 +1,23 @@
 <!DOCTYPE html>
 <!--
  @license
- Copyright 2025 Google LLC. All Rights Reserved.
+ Co Coordinate inputs -->
+    <div id="coord-ui">
+        <label for="lat-input">Lat:</label>
+        <input type="number" id="lat-input" step="0.000001" placeholder="-11.128796">
+        <label for="lng-input">Lng:</label>
+        <input type="number" id="lng-input" step="0.000001" placeholder="-77.612731">
+        <button id="set-center-button">Set Center</button>
+    </div>
+
+    <!-- Color inputs -->
+    <div id="color-ui">
+        <label for="fill-color-input">Fill:</label>
+        <input type="color" id="fill-color-input" value="#3498DB">
+        <label for="stroke-color-input">Stroke:</label>
+        <input type="color" id="stroke-color-input" value="#3498DB">
+        <button id="apply-colors-button">Apply Colors</button>
+    </div><!--2025 Google LLC. All Rights Reserved.
  SPDX-License-Identifier: Apache-2.0
 -->
 <!--[START maps_map_drawing_terradraw]-->
@@ -29,9 +45,19 @@
         <button id="delete-selected-button" class="mode-button" title="Clear last or Selected"><img src="./img/delete-selected.svg" alt="Delete Selected" draggable="false"></button>
         <button id="undo-button" class="mode-button" title="Undo"><img src="./img/undo.svg" alt="Undo" draggable="false"></button>
         <button id="redo-button" class="mode-button" title="Redo"><img src="./img/redo.svg" alt="Redo" draggable="false"></button>
+        <button id="location-button" class="mode-button" title="My Location"><svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M440-40v-80q-125-14-214.5-103.5T122-438H42v-80h80q14-125 103.5-214.5T440-836v-80h80v80q125 14 214.5 103.5T838-518h80v80h-80q-14 125-103.5 214.5T520-120v80h-80Zm40-158q116 0 198-82t82-198q0-116-82-198t-198-82q-116 0-198 82t-82 198q0 116 82 198t198 82Z"/></svg></button>
         <button id="export-button" class="mode-button" title="Export"><img src="./img/download.svg" alt="Export" draggable="false"></button>
         <button id="upload-button" class="mode-button" title="Upload"><img src="./img/upload.svg" alt="Upload" draggable="false"></button>
         <input type="file" id="upload-input" style="display: none;" accept=".geojson,.json">
+    </div>
+
+    <!-- Coordinate inputs -->
+    <div id="coord-ui">
+        <label for="lat-input">Lat:</label>
+        <input type="number" id="lat-input" step="0.000001" placeholder="48.862">
+        <label for="lng-input">Lng:</label>
+        <input type="number" id="lng-input" step="0.000001" placeholder="2.342">
+        <button id="set-center-button">Set Center</button>
     </div>
 
     <script type="module" src="./index.ts"></script>

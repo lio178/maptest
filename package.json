@@ -5,7 +5,8 @@
   "scripts": {
     "build-all": "npm run clean && npm run build --workspaces && npm run generate-index",
     "clean": "bash samples/clean.sh",
-    "generate-index": "bash samples/generate-index.sh"
+    "generate-index": "bash samples/generate-index.sh",
+    "start": "node server.js"
   },
   "workspaces": [
     "samples/*"
@@ -17,10 +18,8 @@
     "@eslint/markdown": "^7.2.0",
     "@playwright/test": "^1.55.0",
     "@types/google.maps": "^3.58.1",
-    "@types/node": "^24.4.0",
-    "eslint": "^9.35.0",
     "@types/node": "^24.5.2",
-    "eslint": "^9.34.0",
+    "eslint": "^9.35.0",
     "globals": "^16.4.0",
     "rimraf": "^6.0.1",
     "typescript": "^5.9.2",
@@ -28,6 +27,8 @@
     "vite": "^7.1.5"
   },
   "dependencies": {
-    "dotenv": "^17.2.2"
+    "dotenv": "^17.2.2",
+    "express": "^4.18.0",
+    "mysql2": "^3.0.0"
   }
 }
