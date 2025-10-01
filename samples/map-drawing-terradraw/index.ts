@@ -24,7 +24,6 @@ import { TerraDrawGoogleMapsAdapter } from 'terra-draw-google-maps-adapter';
 
 const colorPalette = [
     "#E74C3C",
-    "#FF0066",
     "#9B59B6",
     "#673AB7",
     "#3F51B5",
@@ -48,128 +47,128 @@ const apiUrl = 'https://plugins.ninjamock.com/api/features/v1';// 'https://local
 
 // Función para obtener todas las features
 async function getAllFeatures(): Promise<any[]> {
-  try {
-    const response = await fetch(apiUrl);
-    console.log("Fetching all features from backend:", response);
-    if (!response.ok) throw new Error('Failed to fetch features');
-    const data = await response.json();
-    const features = data.map((f: any) => f.data);
-    // Guardar en localStorage como respaldo
-    console.log("Fetched features:", features);
-    localStorage.setItem('sharedFeatures', JSON.stringify(features));
-    return features;
-  } catch (error) {
-    console.error('Error fetching all features:', error);
-    // Fallback to localStorage
-    const stored = localStorage.getItem('sharedFeatures');
-    return stored ? JSON.parse(stored) || [] : [];
-  }
+    try {
+        const response = await fetch(apiUrl);
+        console.log("Fetching all features from backend:", response);
+        if (!response.ok) throw new Error('Failed to fetch features');
+        const data = await response.json();
+        const features = data.map((f: any) => f.data);
+        // Guardar en localStorage como respaldo
+        console.log("Fetched features:", features);
+        localStorage.setItem('sharedFeatures', JSON.stringify(features));
+        return features;
+    } catch (error) {
+        console.error('Error fetching all features:', error);
+        // Fallback to localStorage
+        const stored = localStorage.getItem('sharedFeatures');
+        return stored ? JSON.parse(stored) || [] : [];
+    }
 }
 
 // Función para obtener una feature por ID
 async function getFeatureById(id: string): Promise<any | null> {
-  try {
-    const response = await fetch(`${apiUrl}/${id}`);
-    if (!response.ok) throw new Error('Failed to fetch feature');
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error fetching feature by ID:', error);
-    return null;
-  }
+    try {
+        const response = await fetch(`${apiUrl}/${id}`);
+        if (!response.ok) throw new Error('Failed to fetch feature');
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error('Error fetching feature by ID:', error);
+        return null;
+    }
 }
 
 // Función para crear una feature
 async function createFeature(feature: any): Promise<any | null> {
-  try {
-    console.log('Creating feature:', feature);
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(feature),
-    });
-    if (!response.ok) throw new Error('Failed to create feature');
-    const data = await response.json();
-    // Actualizar localStorage con la nueva feature
-    const stored = localStorage.getItem('sharedFeatures');
-    const features = stored ? JSON.parse(stored).features || [] : [];
-    features.push(data);
-    localStorage.setItem('sharedFeatures', JSON.stringify({ features }));
-    return data;
-  } catch (error) {
-    console.error('Error creating feature:', error);
-    return null;
-  }
+    try {
+        console.log('Creating feature:', feature);
+        const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(feature),
+        });
+        if (!response.ok) throw new Error('Failed to create feature');
+        const data = await response.json();
+        // Actualizar localStorage con la nueva feature
+        const stored = localStorage.getItem('sharedFeatures');
+        const features = stored ? JSON.parse(stored).features || [] : [];
+        features.push(data);
+        localStorage.setItem('sharedFeatures', JSON.stringify({ features }));
+        return data;
+    } catch (error) {
+        console.error('Error creating feature:', error);
+        return null;
+    }
 }
 
 // Función para actualizar una feature por ID
 async function updateFeature(id: string, feature: any): Promise<any | null> {
-  try {
-    const response = await fetch(`${apiUrl}/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(feature),
-    });
-    if (!response.ok) throw new Error('Failed to update feature');
-    const data = await response.json();
-    // Actualizar localStorage
-    const stored = localStorage.getItem('sharedFeatures');
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      const index = parsed.features.findIndex((f: any) => f.id === id);
-      if (index !== -1) {
-        parsed.features[index] = data;
-        localStorage.setItem('sharedFeatures', JSON.stringify(parsed));
-      }
+    try {
+        const response = await fetch(`${apiUrl}/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(feature),
+        });
+        if (!response.ok) throw new Error('Failed to update feature');
+        const data = await response.json();
+        // Actualizar localStorage
+        const stored = localStorage.getItem('sharedFeatures');
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            const index = parsed.features.findIndex((f: any) => f.id === id);
+            if (index !== -1) {
+                parsed.features[index] = data;
+                localStorage.setItem('sharedFeatures', JSON.stringify(parsed));
+            }
+        }
+        return data;
+    } catch (error) {
+        console.error('Error updating feature:', error);
+        return null;
     }
-    return data;
-  } catch (error) {
-    console.error('Error updating feature:', error);
-    return null;
-  }
 }
 
 // Función para eliminar una feature por ID
 async function deleteFeature(id: string): Promise<boolean> {
-  try {
-    const response = await fetch(`${apiUrl}/${id}`, {
-      method: 'DELETE',
-    });
-    if (!response.ok) throw new Error('Failed to delete feature');
-    // Actualizar localStorage
-    const stored = localStorage.getItem('sharedFeatures');
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      parsed.features = parsed.features.filter((f: any) => f.id !== id);
-      localStorage.setItem('sharedFeatures', JSON.stringify(parsed));
+    try {
+        const response = await fetch(`${apiUrl}/${id}`, {
+            method: 'DELETE',
+        });
+        if (!response.ok) throw new Error('Failed to delete feature');
+        // Actualizar localStorage
+        const stored = localStorage.getItem('sharedFeatures');
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            parsed.features = parsed.features.filter((f: any) => f.id !== id);
+            localStorage.setItem('sharedFeatures', JSON.stringify(parsed));
+        }
+        return true;
+    } catch (error) {
+        console.error('Error deleting feature:', error);
+        return false;
     }
-    return true;
-  } catch (error) {
-    console.error('Error deleting feature:', error);
-    return false;
-  }
 }
 
 // Load saved features from backend
 async function loadSharedFeatures() {
-  return await getAllFeatures();
+    return await getAllFeatures();
 }
 
 async function saveSharedFeatures(features: any[]) {
-  try {
-    // Asumiendo que POST acepta el array completo para crear/actualizar bulk
-    // await fetch(apiUrl, {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({ type: 'FeatureCollection', features }),
-    // });
-    // Guardar en localStorage como respaldo
-    localStorage.setItem('sharedFeatures', JSON.stringify({ features }));
-  } catch (error) {
-    console.error('Error saving shared features:', error);
-    // Fallback to localStorage
-    localStorage.setItem('sharedFeatures', JSON.stringify({ features }));
-  }
+    try {
+        // Asumiendo que POST acepta el array completo para crear/actualizar bulk
+        // await fetch(apiUrl, {
+        //   method: 'POST',
+        //   headers: { 'Content-Type': 'application/json' },
+        //   body: JSON.stringify({ type: 'FeatureCollection', features }),
+        // });
+        // Guardar en localStorage como respaldo
+        localStorage.setItem('sharedFeatures', JSON.stringify({ features }));
+    } catch (error) {
+        console.error('Error saving shared features:', error);
+        // Fallback to localStorage
+        localStorage.setItem('sharedFeatures', JSON.stringify({ features }));
+    }
 }
 
 function processSnapshotForUndo(snapshot: any[]): any[] {
@@ -479,7 +478,7 @@ loader.load().then(async () => {
                         });
                         draw.addFeatures(features);
                         localStorage.setItem('terraDrawFeatures', JSON.stringify(features));
-                    } 
+                    }
                     // else {
                     //     console.log("No features from backend, checking localStorage");
                     //     const savedFeatures = localStorage.getItem('terraDrawFeatures');
@@ -523,7 +522,7 @@ loader.load().then(async () => {
                     latInput.value = center.lat.toString();
                     lngInput.value = center.lng.toString();
                 }
-                
+
                 draw.on("select", (id) => {
                     console.log(`Feature selected: ${id}\nLast Feature selected: ${selectedFeatureId}`);
                     if (selectedFeatureId && selectedFeatureId !== id) {
@@ -622,62 +621,75 @@ loader.load().then(async () => {
                 });
 
                 // [END maps_drawing_terradraw_modes]
-const convertGeojsonToSvg = function geojsonToSvg(geojson, width = 800, height = 600) {
-    // Función de proyección Mercator simple
-    const mercatorProjection = (lon: number, lat: number) => {
-        const x = (lon * Math.PI) / 180; // Convertir a radianes
-        const y = Math.log(Math.tan((Math.PI / 4) + (lat * Math.PI) / 360)); // Proyección Mercator
-        return [x, y];
-    };
+                const convertGeojsonToSvg = function geojsonToSvg(geojson, width = 800, height = 600) {
+                    // Función de proyección Mercator simple
+                    const mercatorProjection = (lon: number, lat: number) => {
+                        const x = (lon * Math.PI) / 180; // Convertir a radianes
+                        const y = Math.log(Math.tan((Math.PI / 4) + (lat * Math.PI) / 360)); // Proyección Mercator
+                        return [x, y];
+                    };
 
-    let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">`;
+                    let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">`;
 
-    // Calcular bounding box en coordenadas proyectadas
-    let projectedCoords: [number, number][] = [];
-    geojson.features.forEach(feature => {
-        if (feature.geometry.type === 'Polygon') {
-            feature.geometry.coordinates[0].forEach(coord => {
-                const [x, y] = mercatorProjection(coord[0], coord[1]);
-                projectedCoords.push([x, y]);
-            });
-        }
-        // Agregar soporte para otros tipos si es necesario
-    });
+                    // Calcular bounding box en coordenadas proyectadas
+                    let projectedCoords: [number, number][] = [];
+                    geojson.features.forEach(feature => {
+                        if (feature.geometry.type === 'Polygon') {
+                            feature.geometry.coordinates[0].forEach(coord => {
+                                const [x, y] = mercatorProjection(coord[0], coord[1]);
+                                projectedCoords.push([x, y]);
+                            });
+                        } else if (feature.geometry.type === 'LineString') {
+                            feature.geometry.coordinates.forEach(coord => {
+                                const [x, y] = mercatorProjection(coord[0], coord[1]);
+                                projectedCoords.push([x, y]);
+                            });
+                        }
+                        // Agregar soporte para otros tipos si es necesario
+                    });
 
-    if (projectedCoords.length === 0) return svg + '</svg>'; // Evitar errores si no hay coords
+                    if (projectedCoords.length === 0) return svg + '</svg>'; // Evitar errores si no hay coords
 
-    const xs = projectedCoords.map(c => c[0]);
-    const ys = projectedCoords.map(c => c[1]);
-    const minX = Math.min(...xs), maxX = Math.max(...xs);
-    const minY = Math.min(...ys), maxY = Math.max(...ys);
-    const bboxWidth = maxX - minX;
-    const bboxHeight = maxY - minY;
+                    const xs = projectedCoords.map(c => c[0]);
+                    const ys = projectedCoords.map(c => c[1]);
+                    const minX = Math.min(...xs), maxX = Math.max(...xs);
+                    const minY = Math.min(...ys), maxY = Math.max(...ys);
+                    const bboxWidth = maxX - minX;
+                    const bboxHeight = maxY - minY;
 
-    // Calcular escala uniforme para mantener proporciones (aspect ratio)
-    const scale = Math.min(width / bboxWidth, height / bboxHeight);
-    const offsetX = (width - bboxWidth * scale) / 2; // Centrar en X
-    const offsetY = (height - bboxHeight * scale) / 2; // Centrar en Y
+                    // Calcular escala uniforme para mantener proporciones (aspect ratio)
+                    const scale = Math.min(width / bboxWidth, height / bboxHeight);
+                    const offsetX = (width - bboxWidth * scale) / 2; // Centrar en X
+                    const offsetY = (height - bboxHeight * scale) / 2; // Centrar en Y
 
-    // Función de escala y traslación
-    const scaleX = (x: number) => (x - minX) * scale + offsetX;
-    const scaleY = (y: number) => height - ((y - minY) * scale + offsetY); // Invertir Y y centrar
+                    // Función de escala y traslación
+                    const scaleX = (x: number) => (x - minX) * scale + offsetX;
+                    const scaleY = (y: number) => height - ((y - minY) * scale + offsetY); // Invertir Y y centrar
 
-    geojson.features.forEach(feature => {
-        if (feature.geometry.type === 'Polygon') {
-            const pathData = feature.geometry.coordinates[0]
-                .map(coord => {
-                    const [x, y] = mercatorProjection(coord[0], coord[1]);
-                    return `${scaleX(x)},${scaleY(y)}`;
-                })
-                .join(' L ') + ' Z';
-            svg += `<path d="M ${pathData}" fill="none" stroke="black" stroke-width="1"/>`;
-        }
-        // Agregar soporte para otros tipos (e.g., Point como circle) si es necesario
-    });
+                    geojson.features.forEach(feature => {
+                        if (feature.geometry.type === 'Polygon') {
+                            const pathData = feature.geometry.coordinates[0]
+                                .map(coord => {
+                                    const [x, y] = mercatorProjection(coord[0], coord[1]);
+                                    return `${scaleX(x)},${scaleY(y)}`;
+                                })
+                                .join(' L ') + ' Z';
+                            svg += `<path d="M ${pathData}" fill="none" stroke="black" stroke-width="1"/>`;
+                        } else if (feature.geometry.type === 'LineString') {
+                            const pathData = feature.geometry.coordinates
+                                .map(coord => {
+                                    const [x, y] = mercatorProjection(coord[0], coord[1]);
+                                    return `${scaleX(x)},${scaleY(y)}`;
+                                })
+                                .join(' L ');
+                            svg += `<path d="M ${pathData}" fill="none" stroke="black" stroke-width="1"/>`;
+                        }
+                        // Agregar soporte para otros tipos (e.g., Point como circle) si es necesario
+                    });
 
-    svg += '</svg>';
-    return svg;
-};
+                    svg += '</svg>';
+                    return svg;
+                };
 
 
                 const exportButton = document.getElementById('export-button');
