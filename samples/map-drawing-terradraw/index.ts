@@ -264,6 +264,9 @@ let isRestoring = false;
 let resizingEnabled = false;
 let debounceTimeout: number | undefined;
 let updateDebounceTimeout: number | undefined;
+let previousMode: string = 'polygon'; // Modo anterior para restaurar
+let spacePressed = false;
+let middleMousePressed = false;
 
 const loader = new Loader({
     apiKey: "AIzaSyA6myHzS10YXdcazAFalmXvDkrYCp5cLc8",
@@ -293,7 +296,7 @@ loader.load().then(async () => {
             mapId: 'c306b3c6dd3ed8d9', // raster '6a17c323f461e521',
             mapTypeId: 'hybrid',
             zoomControl: false,
-            
+            // tilt: 45,
             mapTypeControl: true,
             clickableIcons: false,
             streetViewControl: false,
@@ -428,6 +431,43 @@ loader.load().then(async () => {
                 draw.setMode('polygon');
                 currentMode = 'polygon';
                 setActiveButton('polygon-mode');
+
+                // Listeners para activar modo pan con espacio o botón central del mouse
+                document.addEventListener('keydown', (event) => {
+                    if (event.code === 'Space' && !spacePressed) {
+                        event.preventDefault(); // Evitar scroll
+                        spacePressed = true;
+                        previousMode = draw.getMode();
+                        draw.setMode('static'); // Pausar dibujo para permitir pan
+                        console.log('Modo pan activado con espacio');
+                    }
+                });
+
+                document.addEventListener('keyup', (event) => {
+                    if (event.code === 'Space' && spacePressed) {
+                        spacePressed = false;
+                        draw.setMode(previousMode); // Restaurar modo anterior
+                        console.log('Modo pan desactivado, restaurado:', previousMode);
+                    }
+                });
+
+                document.addEventListener('mousedown', (event) => {
+                    if (event.button === 1 && !middleMousePressed) { // Botón central
+                        event.preventDefault();
+                        middleMousePressed = true;
+                        previousMode = draw.getMode();
+                        draw.setMode('static'); // Pausar dibujo para permitir pan
+                        console.log('Modo pan activado con botón central');
+                    }
+                });
+
+                document.addEventListener('mouseup', (event) => {
+                    if (event.button === 1 && middleMousePressed) {
+                        middleMousePressed = false;
+                        draw.setMode(previousMode); // Restaurar modo anterior
+                        console.log('Modo pan desactivado, restaurado:', previousMode);
+                    }
+                });
 
                 // Load saved features from backend or localStorage as fallback
                 try {
@@ -582,38 +622,64 @@ loader.load().then(async () => {
                 });
 
                 // [END maps_drawing_terradraw_modes]
-                const convertGeojsonToSvg = function geojsonToSvg(geojson, width = 800, height = 600) {
-                    let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">`;
+const convertGeojsonToSvg = function geojsonToSvg(geojson, width = 800, height = 600) {
+    // Función de proyección Mercator simple
+    const mercatorProjection = (lon: number, lat: number) => {
+        const x = (lon * Math.PI) / 180; // Convertir a radianes
+        const y = Math.log(Math.tan((Math.PI / 4) + (lat * Math.PI) / 360)); // Proyección Mercator
+        return [x, y];
+    };
 
-                    // Simple bounding box calculation (replace with proper projection if needed)
-                    let coords: [number, number][] = [];
-                    geojson.features.forEach(feature => {
-                        if (feature.geometry.type === 'Polygon') {
-                            feature.geometry.coordinates[0].forEach(coord => coords.push(coord as [number, number]));
-                        }
-                    });
-                    const lons = coords.map(c => c[0]);
-                    const lats = coords.map(c => c[1]);
-                    const minLon = Math.min(...lons), maxLon = Math.max(...lons);
-                    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">`;
 
-                    // Scale function
-                    const scaleX = (lon) => ((lon - minLon) / (maxLon - minLon)) * width;
-                    const scaleY = (lat) => height - ((lat - minLat) / (maxLat - minLat)) * height; // Flip Y for SVG
+    // Calcular bounding box en coordenadas proyectadas
+    let projectedCoords: [number, number][] = [];
+    geojson.features.forEach(feature => {
+        if (feature.geometry.type === 'Polygon') {
+            feature.geometry.coordinates[0].forEach(coord => {
+                const [x, y] = mercatorProjection(coord[0], coord[1]);
+                projectedCoords.push([x, y]);
+            });
+        }
+        // Agregar soporte para otros tipos si es necesario
+    });
 
-                    geojson.features.forEach(feature => {
-                        if (feature.geometry.type === 'Polygon') {
-                            const pathData = feature.geometry.coordinates[0]
-                                .map(coord => `${scaleX(coord[0])},${scaleY(coord[1])}`)
-                                .join(' L ') + ' Z';
-                            svg += `<path d="M ${pathData}" fill="none" stroke="black" stroke-width="1"/>`;
-                        }
-                        // Add support for other geometry types (e.g., Point as circle) if needed
-                    });
+    if (projectedCoords.length === 0) return svg + '</svg>'; // Evitar errores si no hay coords
 
-                    svg += '</svg>';
-                    return svg;
-                }
+    const xs = projectedCoords.map(c => c[0]);
+    const ys = projectedCoords.map(c => c[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const bboxWidth = maxX - minX;
+    const bboxHeight = maxY - minY;
+
+    // Calcular escala uniforme para mantener proporciones (aspect ratio)
+    const scale = Math.min(width / bboxWidth, height / bboxHeight);
+    const offsetX = (width - bboxWidth * scale) / 2; // Centrar en X
+    const offsetY = (height - bboxHeight * scale) / 2; // Centrar en Y
+
+    // Función de escala y traslación
+    const scaleX = (x: number) => (x - minX) * scale + offsetX;
+    const scaleY = (y: number) => height - ((y - minY) * scale + offsetY); // Invertir Y y centrar
+
+    geojson.features.forEach(feature => {
+        if (feature.geometry.type === 'Polygon') {
+            const pathData = feature.geometry.coordinates[0]
+                .map(coord => {
+                    const [x, y] = mercatorProjection(coord[0], coord[1]);
+                    return `${scaleX(x)},${scaleY(y)}`;
+                })
+                .join(' L ') + ' Z';
+            svg += `<path d="M ${pathData}" fill="none" stroke="black" stroke-width="1"/>`;
+        }
+        // Agregar soporte para otros tipos (e.g., Point como circle) si es necesario
+    });
+
+    svg += '</svg>';
+    return svg;
+};
+
+
                 const exportButton = document.getElementById('export-button');
                 if (exportButton) {
                     exportButton.onclick = () => {
